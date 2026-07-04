@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kiểm Tra Hợp Đồng</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<style>
+  :root {
+    --ink: #1a1f2e;
+    --ink-soft: #4a5068;
+    --ink-muted: #8891a8;
+    --bg: #f7f8fc;
+    --surface: #ffffff;
+    --border: #e2e5f0;
+    --border-strong: #c8cde0;
+    --accent: #2d5be3;
+    --accent-light: #eef2fd;
+    --accent-dark: #1e42b0;
+    --ok: #1a7a4a;
+    --ok-bg: #eaf7f0;
+    --warn: #c05c00;
+    --warn-bg: #fff4eb;
+    --error: #c0002e;
+    --error-bg: #fff0f3;
+    --law-accent: #5b3fa6;
+    --law-bg: #f3f0fc;
+    --r: 8px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--ink);
+    letter-spacing: -0.2px;
+  }
+
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff;
+    font-size: 16px;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .api-status {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+
+  .api-status.connected { background: var(--ok-bg); color: var(--ok); }
+  .api-status.disconnected { background: var(--error-bg); color: var(--error); }
+
+  /* ── Layout ── */
+  .layout {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    min-height: calc(100vh - 56px);
+  }
+
+  /* ── Sidebar ── */
+  aside {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    overflow-y: auto;
+    max-height: calc(100vh - 56px);
+    position: sticky;
+    top: 56px;
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--ink-muted);
+    margin-bottom: 10px;
+  }
+
+  /* ── API Key ── */
+  .api-block input {
+    width: 100%;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r);
+    padding: 8px 10px;
+    font-size: 13px;
+    font-family: 'Courier New', monospace;
+    color: var(--ink);
+    background: var(--bg);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .api-block input:focus { border-color: var(--accent); }
+
+  .api-block input::placeholder { color: var(--ink-muted); font-family: 'Segoe UI', sans-serif; }
+
+  .btn-sm {
+    margin-top: 8px;
+    width: 100%;
+    padding: 7px;
+    border: none;
+    border-radius: var(--r);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-save { background: var(--accent); color: #fff; }
+  .btn-save:hover { background: var(--accent-dark); }
+  .btn-clear-key { background: var(--bg); color: var(--ink-soft); border: 1px solid var(--border-strong); margin-top: 4px; }
+  .btn-clear-key:hover { background: var(--error-bg); color: var(--error); border-color: var(--error); }
+
+  /* ── Law Library ── */
+  .law-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .law-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    background: var(--law-bg);
+    border-radius: 6px;
+    border: 1px solid #ddd7f5;
+  }
+
+  .law-item-icon { color: var(--law-accent); font-size: 16px; flex-shrink: 0; }
+
+  .law-item-name {
+    flex: 1;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--law-accent);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .law-item-del {
+    background: none;
+    border: none;
+    color: var(--ink-muted);
+    cursor: pointer;
+    font-size: 14px;
+    padding: 0 2px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .law-item-del:hover { color: var(--error); }
+
+  .law-empty {
+    font-size: 12px;
+    color: var(--ink-muted);
+    text-align: center;
+    padding: 12px;
+    background: var(--bg);
+    border-radius: 6px;
+    border: 1px dashed var(--border-strong);
+  }
+
+  /* ── Upload zone ── */
+  .drop-zone {
+    border: 2px dashed var(--border-strong);
+    border-radius: var(--r);
+    padding: 16px 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    background: var(--bg);
+  }
+
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--accent);
+    background: var(--accent-light);
+  }
+
+  .drop-zone input { display: none; }
+
+  .drop-zone-icon { font-size: 24px; margin-bottom: 6px; }
+
+  .drop-zone-text { font-size: 12px; color: var(--ink-soft); }
+
+  .drop-zone-text strong { color: var(--accent); }
+
+  /* ── Main ── */
+  main {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-width: 900px;
+  }
+
+  /* ── Contract upload ── */
+  .contract-drop {
+    border: 2px dashed var(--border-strong);
+    border-radius: 12px;
+    padding: 32px;
+    text-align: center;
+    cursor: pointer;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    transition: all 0.15s;
+  }
+
+  .contract-drop:hover, .contract-drop.drag-over {
+    border-color: var(--accent);
+    background: var(--accent-light);
+  }
+
+  .contract-drop input { display: none; }
+  .contract-drop-icon { font-size: 40px; margin-bottom: 10px; }
+  .contract-drop h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .contract-drop p { font-size: 13px; color: var(--ink-soft); }
+
+  /* ── Contract preview ── */
+  .contract-loaded {
+    background: var(--surface);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .contract-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--ink);
+    color: #fff;
+  }
+
+  .contract-header h3 { font-size: 14px; font-weight: 600; }
+
+  .contract-header-actions { display: flex; gap: 8px; }
+
+  .btn-action {
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-analyze {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .btn-analyze:hover { background: #4a7dff; }
+  .btn-analyze:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .btn-reset {
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+  }
+
+  .btn-reset:hover { background: rgba(255,255,255,0.25); }
+
+  .contract-text {
+    padding: 20px;
+    max-height: 280px;
+    overflow-y: auto;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--ink-soft);
+    white-space: pre-wrap;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .contract-stats {
+    padding: 10px 20px;
+    font-size: 12px;
+    color: var(--ink-muted);
+    display: flex;
+    gap: 16px;
+  }
+
+  /* ── Results ── */
+  .results-card {
+    background: var(--surface);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .results-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .results-title { font-size: 15px; font-weight: 700; }
+
+  .badge {
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .badge-error { background: var(--error-bg); color: var(--error); }
+  .badge-warn { background: var(--warn-bg); color: var(--warn); }
+  .badge-ok { background: var(--ok-bg); color: var(--ok); }
+
+  .results-body { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+
+  .finding {
+    border-radius: 8px;
+    border: 1px solid;
+    overflow: hidden;
+  }
+
+  .finding.error { border-color: #ffd0da; }
+  .finding.warning { border-color: #ffd9b8; }
+  .finding.ok { border-color: #b8efd4; }
+
+  .finding-header {
+    padding: 10px 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .finding.error .finding-header { background: var(--error-bg); }
+  .finding.warning .finding-header { background: var(--warn-bg); }
+  .finding.ok .finding-header { background: var(--ok-bg); }
+
+  .finding-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .finding-content { flex: 1; }
+
+  .finding-title {
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 3px;
+  }
+
+  .finding.error .finding-title { color: var(--error); }
+  .finding.warning .finding-title { color: var(--warn); }
+  .finding.ok .finding-title { color: var(--ok); }
+
+  .finding-desc { font-size: 12px; color: var(--ink-soft); }
+
+  .finding-body {
+    padding: 10px 14px;
+    font-size: 12px;
+    color: var(--ink-soft);
+    background: var(--surface);
+    line-height: 1.7;
+  }
+
+  .finding-ref {
+    font-size: 11px;
+    color: var(--law-accent);
+    font-weight: 600;
+    margin-top: 6px;
+  }
+
+  /* ── Summary box ── */
+  .summary-box {
+    background: var(--accent-light);
+    border: 1px solid #c5d5f8;
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: var(--accent-dark);
+    line-height: 1.7;
+    margin-bottom: 4px;
+  }
+
+  /* ── Loading ── */
+  .loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px;
+    gap: 12px;
+  }
+
+  .spinner {
+    width: 36px; height: 36px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text { font-size: 13px; color: var(--ink-soft); }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--ink);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    z-index: 9999;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: all 0.2s;
+    pointer-events: none;
+  }
+
+  #toast.show { opacity: 1; transform: none; }
+  #toast.success { background: var(--ok); }
+  #toast.error { background: var(--error); }
+
+  /* ── Spell item ── */
+  .spell-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 12px;
+    background: #fdf6ff;
+    border: 1px solid #e9d5ff;
+    border-radius: 7px;
+    font-size: 12px;
+  }
+
+  .spell-wrong {
+    color: var(--error);
+    font-weight: 700;
+    text-decoration: line-through;
+    white-space: nowrap;
+  }
+
+  .spell-arrow { color: var(--ink-muted); flex-shrink: 0; }
+
+  .spell-right {
+    color: var(--ok);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .spell-context {
+    color: var(--ink-soft);
+    font-style: italic;
+    margin-left: 4px;
+  }
+
+  /* ── Tabs ── */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 2px solid var(--border);
+    margin-bottom: 16px;
+  }
+
+  .tab-btn {
+    padding: 8px 16px;
+    border: none;
+    background: none;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    transition: all 0.15s;
+  }
+
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-btn:hover:not(.active) { color: var(--ink-soft); }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚖</div>
+    Kiểm Tra Hợp Đồng
+  </div>
+  <div class="header-right">
+    <span id="apiStatus" class="api-status disconnected">Chưa có API key</span>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- ── SIDEBAR ── -->
+  <aside>
+
+    <!-- API Key -->
+    <div class="api-block">
+      <div class="section-label">🔑 Groq API Key</div>
+      <input type="password" id="apiKeyInput" placeholder="gsk_...">
+      <button class="btn-sm btn-save" onclick="saveApiKey()">Lưu API Key</button>
+      <button class="btn-sm btn-clear-key" onclick="clearApiKey()">Xoá key</button>
+    </div>
+
+    <!-- Law Upload -->
+    <div>
+      <div class="section-label">📚 Thư viện luật & nghị định</div>
+      <div class="law-list" id="lawList">
+        <div class="law-empty" id="lawEmpty">Chưa có văn bản nào</div>
+      </div>
+
+      <div style="margin-top:10px">
+        <div
+          class="drop-zone"
+          id="lawDrop"
+          onclick="document.getElementById('lawFileInput').click()"
+          ondragover="handleDragOver(event, 'lawDrop')"
+          ondragleave="handleDragLeave('lawDrop')"
+          ondrop="handleDrop(event, 'law')"
+        >
+          <input type="file" id="lawFileInput" accept=".docx" multiple onchange="handleLawFiles(this.files)">
+          <div class="drop-zone-icon">📄</div>
+          <div class="drop-zone-text">
+            <strong>Chọn file</strong> hoặc kéo thả<br>
+            <span style="font-size:11px;color:var(--ink-muted)">Hỗ trợ .docx</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Model -->
+    <div>
+      <div class="section-label">🤖 Model Groq</div>
+      <select id="modelSelect" style="width:100%;padding:8px;border:1px solid var(--border-strong);border-radius:var(--r);font-size:13px;background:var(--bg);color:var(--ink);outline:none;">
+        <option value="llama-3.3-70b-versatile">Llama 3.3 70B (khuyên dùng)</option>
+        <option value="llama3-8b-8192">Llama 3 8B (nhanh hơn)</option>
+        <option value="mixtral-8x7b-32768">Mixtral 8x7B</option>
+      </select>
+    </div>
+
+  </aside>
+
+  <!-- ── MAIN ── -->
+  <main>
+
+    <!-- Contract upload -->
+    <div id="contractDropZone"
+      class="contract-drop"
+      onclick="document.getElementById('contractFileInput').click()"
+      ondragover="handleDragOver(event, 'contractDropZone')"
+      ondragleave="handleDragLeave('contractDropZone')"
+      ondrop="handleDrop(event, 'contract')"
+    >
+      <input type="file" id="contractFileInput" accept=".docx" onchange="handleContractFile(this.files[0])">
+      <div class="contract-drop-icon">📋</div>
+      <h3>Upload hợp đồng / quyết định cần kiểm tra</h3>
+      <p>Kéo thả file .docx vào đây, hoặc click để chọn file</p>
+    </div>
+
+    <!-- Contract loaded -->
+    <div class="contract-loaded" id="contractLoaded" style="display:none">
+      <div class="contract-header">
+        <h3 id="contractName">—</h3>
+        <div class="contract-header-actions">
+          <button class="btn-action btn-reset" onclick="resetContract()">↩ Đổi file</button>
+          <button class="btn-action btn-analyze" id="analyzeBtn" onclick="analyze()">🔍 Kiểm tra lỗi</button>
+        </div>
+      </div>
+      <div class="contract-text" id="contractText"></div>
+      <div class="contract-stats" id="contractStats"></div>
+    </div>
+
+    <!-- Results -->
+    <div id="resultsArea"></div>
+
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── State ──
+let lawDocs = {}; // { name: text }
+let contractText = '';
+
+// ── Init ──
+window.onload = () => {
+  loadApiKey();
+  loadLaws();
+};
+
+// ── Toast ──
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show ' + type;
+  setTimeout(() => { t.className = ''; }, 2800);
+}
+
+// ── API Key ──
+function saveApiKey() {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  if (!key.startsWith('gsk_')) {
+    showToast('API key Groq phải bắt đầu bằng gsk_', 'error');
+    return;
+  }
+  localStorage.setItem('groq_api_key', key);
+  updateApiStatus(key);
+  showToast('Đã lưu API key', 'success');
+}
+
+function clearApiKey() {
+  localStorage.removeItem('groq_api_key');
+  document.getElementById('apiKeyInput').value = '';
+  updateApiStatus('');
+  showToast('Đã xoá API key');
+}
+
+function loadApiKey() {
+  const key = localStorage.getItem('groq_api_key') || '';
+  if (key) {
+    document.getElementById('apiKeyInput').value = key;
+    updateApiStatus(key);
+  }
+}
+
+function updateApiStatus(key) {
+  const el = document.getElementById('apiStatus');
+  if (key) {
+    el.textContent = '✓ API key đã kết nối';
+    el.className = 'api-status connected';
+  } else {
+    el.textContent = 'Chưa có API key';
+    el.className = 'api-status disconnected';
+  }
+}
+
+// ── Laws ──
+function loadLaws() {
+  const stored = localStorage.getItem('law_docs');
+  if (stored) {
+    lawDocs = JSON.parse(stored);
+    renderLawList();
+  }
+}
+
+function saveLaws() {
+  localStorage.setItem('law_docs', JSON.stringify(lawDocs));
+}
+
+function renderLawList() {
+  const list = document.getElementById('lawList');
+  const empty = document.getElementById('lawEmpty');
+  const names = Object.keys(lawDocs);
+
+  if (names.length === 0) {
+    list.innerHTML = '';
+    list.appendChild(empty);
+    empty.style.display = '';
+    return;
+  }
+
+  empty.style.display = 'none';
+  list.innerHTML = '';
+  names.forEach(name => {
+    const item = document.createElement('div');
+    item.className = 'law-item';
+    item.innerHTML = `
+      <span class="law-item-icon">📜</span>
+      <span class="law-item-name" title="${name}">${name}</span>
+      <button class="law-item-del" title="Xoá" onclick="deleteLaw('${name.replace(/'/g, "\\'")}')">✕</button>
+    `;
+    list.appendChild(item);
+  });
+  list.appendChild(empty);
+}
+
+function deleteLaw(name) {
+  delete lawDocs[name];
+  saveLaws();
+  renderLawList();
+  showToast(`Đã xoá: ${name}`);
+}
+
+async function handleLawFiles(files) {
+  for (const file of files) {
+    if (!file.name.endsWith('.docx')) continue;
+    try {
+      const text = await extractDocx(file);
+      lawDocs[file.name] = text;
+      showToast(`Đã thêm: ${file.name}`, 'success');
+    } catch (e) {
+      showToast(`Lỗi đọc file: ${file.name}`, 'error');
+    }
+  }
+  saveLaws();
+  renderLawList();
+  document.getElementById('lawFileInput').value = '';
+}
+
+// ── Contract ──
+async function handleContractFile(file) {
+  if (!file || !file.name.endsWith('.docx')) {
+    showToast('Vui lòng chọn file .docx', 'error');
+    return;
+  }
+  try {
+    contractText = await extractDocx(file);
+    document.getElementById('contractDropZone').style.display = 'none';
+    document.getElementById('contractLoaded').style.display = '';
+    document.getElementById('contractName').textContent = '📋 ' + file.name;
+    document.getElementById('contractText').textContent = contractText.slice(0, 3000) + (contractText.length > 3000 ? '\n\n[... xem thêm ...]' : '');
+    const words = contractText.split(/\s+/).filter(Boolean).length;
+    document.getElementById('contractStats').innerHTML =
+      `<span>📝 ${words.toLocaleString()} từ</span><span>📄 ${contractText.length.toLocaleString()} ký tự</span>`;
+    document.getElementById('resultsArea').innerHTML = '';
+  } catch (e) {
+    showToast('Không đọc được file .docx', 'error');
+  }
+  document.getElementById('contractFileInput').value = '';
+}
+
+function resetContract() {
+  contractText = '';
+  document.getElementById('contractDropZone').style.display = '';
+  document.getElementById('contractLoaded').style.display = 'none';
+  document.getElementById('resultsArea').innerHTML = '';
+}
+
+// ── Extract DOCX ──
+async function extractDocx(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        const result = await mammoth.extractRawText({ arrayBuffer: e.target.result });
+        resolve(result.value);
+      } catch (err) { reject(err); }
+    };
+    reader.onerror = reject;
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+// ── Drag & Drop ──
+function handleDragOver(e, id) {
+  e.preventDefault();
+  document.getElementById(id).classList.add('drag-over');
+}
+
+function handleDragLeave(id) {
+  document.getElementById(id).classList.remove('drag-over');
+}
+
+function handleDrop(e, target) {
+  e.preventDefault();
+  const id = target === 'contract' ? 'contractDropZone' : 'lawDrop';
+  document.getElementById(id).classList.remove('drag-over');
+  const files = e.dataTransfer.files;
+  if (target === 'contract') handleContractFile(files[0]);
+  else handleLawFiles(files);
+}
+
+// ── Analyze ──
+async function analyze() {
+  const apiKey = localStorage.getItem('groq_api_key');
+  if (!apiKey) { showToast('Vui lòng nhập API key Groq trước', 'error'); return; }
+  if (!contractText) { showToast('Vui lòng upload hợp đồng trước', 'error'); return; }
+
+  const lawNames = Object.keys(lawDocs);
+  if (lawNames.length === 0) {
+    if (!confirm('Chưa có luật/nghị định nào trong thư viện. Tiếp tục kiểm tra theo kiến thức pháp luật chung?')) return;
+  }
+
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Đang phân tích...';
+
+  // Build context
+  let lawContext = '';
+  if (lawNames.length > 0) {
+    lawContext = lawNames.map(name => `=== ${name} ===\n${lawDocs[name].slice(0, 8000)}`).join('\n\n');
+  }
+
+  const systemPrompt = `Bạn là chuyên gia pháp lý và ngôn ngữ tiếng Việt. Nhiệm vụ: phân tích hợp đồng/quyết định theo 2 khía cạnh: (1) pháp lý và (2) chính tả/ngôn ngữ.
+
+${lawContext ? `QUAN TRỌNG — Đối chiếu hợp đồng theo đúng các văn bản pháp luật sau. Mọi phát hiện pháp lý phải dẫn chiếu cụ thể điều/khoản trong các văn bản này:\n${lawContext}\n\n` : 'Không có văn bản pháp luật nào được cung cấp — phân tích theo kiến thức pháp luật Việt Nam chung.\n\n'}
+
+Trả lời ĐÚNG định dạng JSON sau, KHÔNG thêm bất kỳ text nào ngoài JSON:
+{
+  "summary": "Nhận xét tổng quan 2-3 câu",
+  "score": <số nguyên 0-100>,
+  "findings": [
+    {
+      "type": "error|warning|ok",
+      "title": "Tiêu đề ngắn gọn",
+      "description": "Mô tả rõ vấn đề, nêu điều khoản cụ thể trong hợp đồng nếu có",
+      "solution": "Giải pháp cụ thể: cần sửa/thêm/xoá gì, mẫu câu đề xuất nếu cần",
+      "legalRef": "Điều X khoản Y — Tên văn bản (để trống nếu không có)"
+    }
+  ],
+  "spellErrors": [
+    {
+      "wrong": "từ sai",
+      "correct": "từ đúng",
+      "context": "...đoạn văn chứa từ sai... (trích ngắn ~10 từ xung quanh)"
+    }
+  ]
+}
+
+Quy tắc findings:
+- error: vi phạm pháp luật rõ ràng, thiếu điều khoản bắt buộc, hoặc vô hiệu hoá hợp đồng
+- warning: điều khoản bất lợi, mơ hồ, rủi ro tiềm ẩn, hoặc không nhất quán
+- ok: điều khoản được soạn thảo tốt, rõ ràng, đúng luật — chỉ nêu những điểm thực sự đáng ghi nhận
+
+Phân tích kỹ: hiệu lực hợp đồng, chủ thể, đối tượng, thanh toán, tiến độ, phạt vi phạm, tranh chấp, chấm dứt, bất khả kháng.
+
+Quy tắc spellErrors:
+- Chỉ liệt kê lỗi chính tả/gõ sai tiếng Việt rõ ràng (sai dấu, sai chữ, viết tắt sai)
+- KHÔNG liệt kê thuật ngữ pháp lý, tên riêng, viết hoa theo quy ước
+- Nếu không có lỗi chính tả: trả về mảng rỗng []`;
+
+  const userPrompt = `Phân tích hợp đồng/quyết định sau:\n\n${contractText.slice(0, 12000)}`;
+
+  showResults({ loading: true });
+
+  try {
+    const model = document.getElementById('modelSelect').value;
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.1,
+        max_tokens: 4000,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt }
+        ]
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error?.message || 'Lỗi API');
+    }
+
+    const data = await res.json();
+    const rawText = data.choices[0].message.content;
+
+    let result;
+    try {
+      const clean = rawText.replace(/```json|```/g, '').trim();
+      result = JSON.parse(clean);
+    } catch {
+      throw new Error('AI không trả về đúng định dạng JSON');
+    }
+
+    showResults({ data: result });
+
+  } catch (e) {
+    showResults({ error: e.message });
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔍 Kiểm tra lỗi';
+  }
+}
+
+// ── Render Results ──
+function showResults({ loading, data, error }) {
+  const area = document.getElementById('resultsArea');
+
+  if (loading) {
+    area.innerHTML = `
+      <div class="results-card">
+        <div class="loading">
+          <div class="spinner"></div>
+          <div class="loading-text">AI đang phân tích hợp đồng...</div>
+          <div style="font-size:11px;color:var(--ink-muted)">Có thể mất 15–30 giây</div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  if (error) {
+    area.innerHTML = `
+      <div class="results-card">
+        <div style="padding:24px;text-align:center;color:var(--error)">
+          <div style="font-size:32px;margin-bottom:8px">⚠️</div>
+          <div style="font-weight:700;margin-bottom:4px">Lỗi phân tích</div>
+          <div style="font-size:13px;color:var(--ink-soft)">${error}</div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  const { summary, score, findings = [], spellErrors = [] } = data;
+  const errors = findings.filter(f => f.type === 'error').length;
+  const warnings = findings.filter(f => f.type === 'warning').length;
+  const oks = findings.filter(f => f.type === 'ok').length;
+  const scoreColor = score >= 80 ? 'var(--ok)' : score >= 60 ? 'var(--warn)' : 'var(--error)';
+
+  area.innerHTML = `
+    <div class="results-card">
+      <div class="results-header">
+        <div class="results-title">📊 Kết quả kiểm tra</div>
+        <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
+          <span style="font-size:13px;color:var(--ink-soft)">Điểm tổng:</span>
+          <span style="font-size:22px;font-weight:800;color:${scoreColor}">${score}/100</span>
+        </div>
+      </div>
+      <div class="results-body">
+        <div class="summary-box">${summary}</div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+          <button class="tab-btn active" id="tab-legal" onclick="switchTab('legal')">
+            ⚖️ Pháp lý
+            <span style="margin-left:4px;font-size:11px;background:var(--border);padding:1px 6px;border-radius:10px;color:var(--ink-soft)">${findings.length}</span>
+          </button>
+          <button class="tab-btn" id="tab-spell" onclick="switchTab('spell')">
+            🔤 Chính tả
+            <span style="margin-left:4px;font-size:11px;background:${spellErrors.length > 0 ? '#e9d5ff' : 'var(--border)'};padding:1px 6px;border-radius:10px;color:${spellErrors.length > 0 ? '#6b21a8' : 'var(--ink-soft)'}">${spellErrors.length}</span>
+          </button>
+        </div>
+
+        <!-- Tab: Pháp lý -->
+        <div id="tabContent-legal">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+            ${errors > 0 ? `<span class="badge badge-error">🔴 ${errors} lỗi nghiêm trọng</span>` : ''}
+            ${warnings > 0 ? `<span class="badge badge-warn">🟡 ${warnings} cảnh báo</span>` : ''}
+            ${oks > 0 ? `<span class="badge badge-ok">🟢 ${oks} điểm tốt</span>` : ''}
+          </div>
+          ${findings.length > 0 ? findings.map(f => renderFinding(f)).join('') : '<div style="text-align:center;padding:20px;color:var(--ink-muted);font-size:13px">Không phát hiện vấn đề pháp lý</div>'}
+        </div>
+
+        <!-- Tab: Chính tả -->
+        <div id="tabContent-spell" style="display:none">
+          ${spellErrors.length > 0
+            ? spellErrors.map(s => `
+              <div class="spell-item">
+                <span class="spell-wrong">${s.wrong}</span>
+                <span class="spell-arrow">→</span>
+                <span class="spell-right">${s.correct}</span>
+                ${s.context ? `<span class="spell-context">"...${s.context}..."</span>` : ''}
+              </div>`).join('')
+            : '<div style="text-align:center;padding:20px;color:var(--ok);font-size:13px">✅ Không phát hiện lỗi chính tả</div>'
+          }
+        </div>
+      </div>
+    </div>`;
+}
+
+function switchTab(tab) {
+  ['legal', 'spell'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+    document.getElementById('tabContent-' + t).style.display = t === tab ? '' : 'none';
+  });
+}
+
+function renderFinding(f) {
+  const icons = { error: '🔴', warning: '🟡', ok: '🟢' };
+  return `
+    <div class="finding ${f.type}">
+      <div class="finding-header">
+        <span class="finding-icon">${icons[f.type] || '⚪'}</span>
+        <div class="finding-content">
+          <div class="finding-title">${f.title}</div>
+          <div class="finding-desc">${f.description}</div>
+        </div>
+      </div>
+      ${(f.solution || f.legalRef) ? `
+      <div class="finding-body">
+        ${f.solution ? `<div>🛠 <strong>Giải pháp:</strong> ${f.solution}</div>` : ''}
+        ${f.legalRef ? `<div class="finding-ref">📎 Căn cứ: ${f.legalRef}</div>` : ''}
+      </div>` : ''}
+    </div>`;
+}
+</script>
+</body>
+</html>
